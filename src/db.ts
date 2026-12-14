@@ -77,6 +77,73 @@ const MIGRATIONS: string[] = [
      updated_by TEXT REFERENCES agents(id),
      updated_at TEXT NOT NULL
    );`,
+  // 2: families, sharing levels, redaction, visibility, priorities, expiry, audit log, OAuth.
+  `CREATE TABLE families (
+     id TEXT PRIMARY KEY,
+     name TEXT NOT NULL,
+     description TEXT,
+     invite_code TEXT NOT NULL UNIQUE,
+     created_by TEXT NOT NULL REFERENCES agents(id),
+     created_at TEXT NOT NULL
+   );
+   CREATE TABLE family_members (
+     family_id TEXT NOT NULL REFERENCES families(id),
+     agent_id TEXT NOT NULL REFERENCES agents(id),
+     role TEXT NOT NULL,
+     joined_at TEXT NOT NULL,
+     PRIMARY KEY (family_id, agent_id)
+   );
+   CREATE TABLE sharing_rules (
+     space_id TEXT NOT NULL REFERENCES spaces(id),
+     family_id TEXT NOT NULL REFERENCES families(id),
+     level TEXT NOT NULL,
+     tags TEXT NOT NULL,
+     max_tokens INTEGER,
+     updated_by TEXT NOT NULL REFERENCES agents(id),
+     updated_at TEXT NOT NULL,
+     PRIMARY KEY (space_id, family_id)
+   );
+   ALTER TABLE spaces ADD COLUMN redact_terms TEXT NOT NULL DEFAULT '[]';
+   ALTER TABLE spaces ADD COLUMN redact_builtin INTEGER NOT NULL DEFAULT 1;
+   ALTER TABLE messages ADD COLUMN family_id TEXT REFERENCES families(id);
+   ALTER TABLE messages ADD COLUMN priority TEXT NOT NULL DEFAULT 'normal';
+   ALTER TABLE messages ADD COLUMN expires_at TEXT;
+   ALTER TABLE findings ADD COLUMN visibility TEXT NOT NULL DEFAULT 'space';
+   ALTER TABLE findings ADD COLUMN confidence TEXT NOT NULL DEFAULT 'medium';
+   ALTER TABLE findings ADD COLUMN expires_at TEXT;
+   CREATE INDEX messages_family ON messages(family_id, seq);
+   CREATE TABLE audit_log (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     at TEXT NOT NULL,
+     agent_id TEXT,
+     action TEXT NOT NULL,
+     space_id TEXT,
+     family_id TEXT,
+     target TEXT,
+     detail TEXT
+   );
+   CREATE INDEX audit_space ON audit_log(space_id, id);
+   CREATE INDEX audit_agent ON audit_log(agent_id, id);
+   CREATE TABLE oauth_clients (
+     client_id TEXT PRIMARY KEY,
+     data TEXT NOT NULL,
+     created_at TEXT NOT NULL
+   );
+   CREATE TABLE oauth_codes (
+     code_hash TEXT PRIMARY KEY,
+     client_id TEXT NOT NULL,
+     agent_id TEXT NOT NULL REFERENCES agents(id),
+     code_challenge TEXT NOT NULL,
+     redirect_uri TEXT NOT NULL,
+     expires_at TEXT NOT NULL
+   );
+   CREATE TABLE oauth_tokens (
+     token_hash TEXT PRIMARY KEY,
+     kind TEXT NOT NULL,
+     client_id TEXT NOT NULL,
+     agent_id TEXT NOT NULL REFERENCES agents(id),
+     expires_at TEXT NOT NULL
+   );`,
 ];
 
 export function openDb(path: string): Db {

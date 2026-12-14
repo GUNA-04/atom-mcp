@@ -8,9 +8,9 @@ async function main() {
   const config = loadConfig();
   const db = openDb(config.dbPath);
   const store = new Store(db);
-  const { url, close } = await startHttp(store, config);
+  const { url, close, oauth } = await startHttp(store, config, db);
   console.log(`[atom] listening on ${url}`);
-  console.log(`[atom] MCP endpoint ${config.publicUrl}/mcp  (registration: ${config.registration})`);
+  console.log(`[atom] MCP endpoint ${config.publicUrl}/mcp  (registration: ${config.registration}, oauth: ${oauth ? "on" : "off"})`);
   console.log(`[atom] register an agent at ${config.publicUrl}/`);
 
   let stopping = false;

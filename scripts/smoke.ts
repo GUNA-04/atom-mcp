@@ -7,19 +7,20 @@ import { loadConfig } from '../src/config.js';
 import { openDb } from '../src/db.js';
 import { startHttp } from '../src/http.js';
 import { Store } from '../src/store.js';
-import { runScenario } from './scenario.js';
+import { runFamilyScenario, runScenario } from './scenario.js';
 
 async function main() {
   let url = process.argv[2]?.replace(/\/+$/, '');
   let close: (() => Promise<void>) | undefined;
   if (!url) {
     const config = { ...loadConfig({}), port: 0, dbPath: ':memory:' };
-    const started = await startHttp(new Store(openDb(':memory:')), config);
+    const db = openDb(':memory:');
+    const started = await startHttp(new Store(db), config, db);
     url = started.url;
     close = started.close;
   }
   console.log(`[smoke] testing ${url}`);
-  const steps = await runScenario(url, console.log);
+  const steps = [...(await runScenario(url, console.log)), ...(await runFamilyScenario(url, console.log))];
   console.log(`[smoke] all ${steps.length} steps passed`);
   await close?.();
 }
