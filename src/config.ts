@@ -8,6 +8,20 @@ export interface Config {
   registration: RegistrationMode;
   inviteCode?: string;
   allowedHosts?: string[];
+  /** Changes (write tool calls) per agent per minute; 0 turns the limit off. */
+  writeRateLimit: number;
+  /** New agents per client address per hour; 0 turns the limit off. */
+  registerRateLimit: number;
+  /** OAuth sign-in for clients that connect to /mcp without a token (Claude, ChatGPT). */
+  oauth: boolean;
+}
+
+function whole(env: NodeJS.ProcessEnv, key: string, fallback: number): number {
+  const raw = env[key];
+  if (raw === undefined || raw === '') return fallback;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 0) throw new Error(`${key} must be a whole number of 0 or more, got "${raw}"`);
+  return n;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -36,5 +50,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     registration,
     inviteCode,
     allowedHosts,
+    writeRateLimit: whole(env, 'ATOM_WRITE_RATE_LIMIT', 120),
+    registerRateLimit: whole(env, 'ATOM_REGISTER_RATE_LIMIT', 30),
+    oauth: !['off', 'false', '0'].includes((env.ATOM_OAUTH ?? 'on').toLowerCase()),
   };
 }
